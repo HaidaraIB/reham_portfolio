@@ -3,9 +3,9 @@ import { expect, test } from '@playwright/test';
 test('project filters and accessible dialog', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.project')).toHaveCount(4);
-  await page.getByRole('button', { name: 'Product design', exact: true }).click();
-  await expect(page.locator('.project')).toHaveCount(2);
-  await page.getByRole('button', { name: 'View Orbit project', exact: true }).click();
+  await page.getByRole('button', { name: 'Branding', exact: true }).click();
+  await expect(page.locator('.project')).toHaveCount(1);
+  await page.getByRole('button', { name: 'View Bloom & Co. project', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -39,11 +39,11 @@ test('editor feedback uses the app dialog and toasts, never a native prompt', as
   const native: string[] = []; page.on('dialog', dialog => { native.push(dialog.type()); dialog.accept(); });
   await page.goto('/admin');
   await page.getByRole('button', { name: 'Projects' }).click();
-  const remove = page.getByRole('button', { name: 'Delete Orbit', exact: true });
+  const remove = page.getByRole('button', { name: 'Delete Bloom & Co.', exact: true });
   const dialog = page.getByRole('alertdialog');
 
   await remove.click();
-  await expect(dialog).toContainText('Delete Orbit?');
+  await expect(dialog).toContainText('Delete Bloom & Co.?');
   await expect(dialog.getByRole('button', { name: 'Keep project' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
@@ -57,7 +57,7 @@ test('editor feedback uses the app dialog and toasts, never a native prompt', as
   await remove.click();
   await dialog.getByRole('button', { name: 'Delete project' }).click();
   await expect(remove).toHaveCount(0);
-  await expect(page.locator('.toast')).toContainText('Orbit removed');
+  await expect(page.locator('.toast')).toContainText('Bloom & Co. removed');
   await page.getByLabel('Dismiss notification').click();
   await expect(page.locator('.toast')).toHaveCount(0);
 
@@ -261,4 +261,78 @@ test('tablet and small-phone layout', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     await page.screenshot({ path: `test-results/viewport-${width}.png`, fullPage: true });
   }
+});
+
+test('style settings: accent, uploaded cover and gallery, and profile links', async ({ page }) => {
+  const png = (name: string) => ({ name, mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') });
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Style & links' }).click();
+  await page.getByRole('radio', { name: 'Vermilion' }).check();
+  await page.getByLabel('Behance', { exact: true }).fill('https://www.behance.net/example');
+  await page.getByLabel('Service 1').fill('Logo design');
+  await page.getByRole('button', { name: 'Projects' }).click();
+  await page.getByLabel('Add images').first().setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image') });
+  await expect(page.locator('.toast-error')).toContainText("notes.txt isn't a JPEG");
+  await page.getByLabel('Upload cover').first().setInputFiles(png('cover.png'));
+  await expect(page.locator('.toast').last()).toContainText('Cover uploaded');
+  await page.getByLabel('Add images').first().setInputFiles([png('one.png'), png('two.png'), png('three.png')]);
+  await expect(page.locator('.toast').last()).toContainText('3 images added');
+  await page.getByRole('button', { name: 'Remove Bloom & Co. image 3' }).click();
+  await expect(page.locator('.project-editor').first().locator('.media-thumb')).toHaveCount(3);
+  await page.getByLabel('Describe Bloom & Co. image 1').fill('Letterhead on linen paper');
+  await page.getByLabel('Describe Bloom & Co. cover').fill('The full stationery set');
+  await expect(page.getByRole('button', { name: 'Move Bloom & Co. image 1 earlier' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Move Bloom & Co. image 1 later' }).click();
+  await expect(page.getByLabel('Describe Bloom & Co. image 2')).toHaveValue('Letterhead on linen paper');
+  await expect(page.getByLabel('Describe Bloom & Co. image 1')).toHaveValue('');
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(page.locator('.toast')).toContainText('Saved');
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--blue'))).toBe('#c8341a');
+  await expect(page.locator('.project-image').first()).toHaveAttribute('src', /^data:image\/(webp|png);base64,/);
+  expect(await page.locator('.project-image').first().evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth))).toBe(1);
+  await expect(page.getByRole('link', { name: 'Behance' })).toHaveAttribute('href', 'https://www.behance.net/example');
+  await expect(page.locator('.service h3').first()).toHaveText('Logo design');
+  await page.getByRole('button', { name: 'View Bloom & Co. project', exact: true }).click();
+  const dialogImages = page.getByRole('dialog').locator('img');
+  await expect(dialogImages).toHaveCount(3);
+  expect(await dialogImages.evaluateAll(images => images.map(img => img.getAttribute('alt')))).toEqual(['The full stationery set', 'Bloom & Co., image 1', 'Letterhead on linen paper']);
+  await expect(page.getByRole('dialog')).not.toContainText('Concept project');
+});
+
+test('images can be dropped onto the editor, and unreadable files are explained', async ({ page }) => {
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Projects' }).click();
+  const gallery = page.locator('.project-editor').first().locator('.media-field').nth(1);
+  const files = (names: string[]) => page.evaluateHandle(async names => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 40, height: 30 });
+    const blob = await new Promise<Blob>(resolve => canvas.toBlob(b => resolve(b!), 'image/png'));
+    const transfer = new DataTransfer();
+    for (const name of names) transfer.items.add(new File([blob], name, { type: 'image/png' }));
+    return transfer;
+  }, names);
+  const dataTransfer = await files(['a.png', 'b.png']);
+  await gallery.dispatchEvent('dragover', { dataTransfer });
+  await expect(gallery).toHaveClass(/is-dropping/);
+  await gallery.dispatchEvent('drop', { dataTransfer });
+  await expect(gallery).not.toHaveClass(/is-dropping/);
+  await expect(page.locator('.toast').last()).toContainText('2 images added');
+  await expect(gallery.locator('.media-thumb')).toHaveCount(2);
+  // A drop outside any field is swallowed, so the browser doesn't navigate away to the file.
+  await page.locator('.editor-title h1').dispatchEvent('drop', { dataTransfer: await files(['stray.png']) });
+  await expect(page).toHaveURL(/\/admin$/);
+  // Edge can't decode HEIC, so this exercises the explanation; Safari converts it instead.
+  await page.getByLabel('Upload cover').first().setInputFiles({ name: 'IMG_0001.HEIC', mimeType: '', buffer: Buffer.from('not really heic') });
+  await expect(page.locator('.toast-error')).toContainText("IMG_0001.HEIC is a HEIC photo, which this browser can't read");
+});
+
+test('content saved before the redesign still loads', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('reham-portfolio-v1', JSON.stringify({ name: 'Old', role: 'Designer', intro: 'Hi', about: 'About', email: 'a@b.co', headline: 'Hello',
+    projects: [{ id: 'orbit', title: 'Orbit', category: 'Product design', year: '2026', description: 'Old project', url: '', visual: 'orbit', image: '', gallery: ['https://example.com/a.png'] }] })));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Old');
+  await expect(page.locator('.project .art-identity')).toHaveCount(1);
+  await expect(page.locator('.service')).toHaveCount(3);
+  await page.getByRole('button', { name: 'View Orbit project', exact: true }).click();
+  await expect(page.getByRole('dialog').locator('img')).toHaveAttribute('alt', 'Orbit, image 1');
 });

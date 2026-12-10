@@ -1,5 +1,27 @@
 # Verification
 
+## Upload limits addressed (2026-12-10)
+
+- Build passed. New and changed tests passed: uploads with alt text and reordering (alt text reaches the dialog in the new order), drag-and-drop onto the gallery (with the drop highlight), a stray drop outside any field leaving the page in place, an unreadable HEIC file explained in a toast, and old content with plain-string gallery entries still loading.
+- Supabase cleanup checked against a mocked Supabase (fake URL and session, not committed): publishing after replacing a cover deletes only the old cover, never an image on another host; a refused delete still publishes and shows an info toast; leaving with an unpublished upload and choosing Discard deletes that upload.
+- `supabase/schema.sql` was not applied to the live project: the Supabase account connected to the agent does not include project `hswrdhhsutouxprhfdpl`.
+- Not tested: real HEIC conversion in Safari, the JPEG fallback in Safari, and drag-and-drop with a real mouse.
+
+## Image uploads (2026-12-10)
+
+- Build passed. All 19 Playwright tests passed in a full serial run with the Supabase variables blanked; the upload test also passed 3 of 3 alone. It covers a rejected text file, a cover upload, three gallery uploads, removing one, saving, and the stored data URL decoding on the public page.
+- Supabase path checked in a separate run against a mocked Supabase (fake URL and session, not committed): a 403 from storage shows the RLS message as an error toast; the retry posts a re-encoded WebP to `portfolio/projects/<uuid>.webp` with the admin token, and Publish sends the public URL in the content.
+- Reviewed in screenshots: the project editor with cover and gallery thumbnails at 1440 and 390.
+- Not tested: the storage bucket and policy in `supabase/schema.sql` against the live project (not yet applied there), large real photos, HEIC files (not accepted), and Safari, which may encode PNG instead of WebP.
+
+## Graphic designer pass (2026-12-10)
+
+- TypeScript check and Vite build passed. All 19 Playwright tests passed in Microsoft Edge with `--workers=1` and the Supabase variables blanked, including new coverage for the Style & links settings (accent, service, Behance link, cover image and gallery with blank lines dropped) and for content saved in the old format (old cover ids map to the new covers, services fall back to defaults). The phone tap test failed once in a full run, then passed 3 of 3 alone and in the next full run.
+- Port 5174 sits in a Windows reserved TCP range on this machine (5141–5240, see `netsh interface ipv4 show excludedportrange protocol=tcp`), so the dev server could not bind. The suite ran unchanged through a temporary copy of the config on port 6174.
+- Reviewed in screenshots: all four new covers at 1440 and two at 390, the editor's Style & links tab, and the magenta accent in dark theme across hero name, dot grid, glow, buttons and contact panel.
+- Accent contrast computed for each palette value: white text 4.97–6.05:1, against the dark ground 3.07–3.74:1.
+- Not tested: real hosted images from Behance or Cloudinary (hotlink rules vary by host), and publishing the new fields to the live Supabase row.
+
 ## Editor header on phones (2026-10-31)
 
 - TypeScript check and Vite build passed. All 17 Playwright tests passed in Microsoft Edge with `--workers=1` and `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set empty. With `.env.local` loaded, 5 fail because the app runs in Supabase mode (sign-in gate, live project count); the suite expects local mode.

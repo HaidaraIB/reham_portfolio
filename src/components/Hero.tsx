@@ -109,8 +109,9 @@ export function ParticleCanvas({ paused = false, onPlay }: { paused?: boolean; o
         path.moveTo(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach);
         path.ellipse(x, y, reach, radius, angle, 0, Math.PI * 2);
       }
-      const rgb = document.documentElement.dataset.theme === 'dark' ? '138,176,247' : '20,88,221';
-      for (let i = 0; i < LEVELS; i++) { ctx.fillStyle = `rgba(${rgb},${.13 + i / (LEVELS - 1) * .67})`; ctx.fill(paths[i]); }
+      ctx.fillStyle = getComputedStyle(canvas).color; // --accent-text, so the grid follows the chosen accent and theme
+      for (let i = 0; i < LEVELS; i++) { ctx.globalAlpha = .13 + i / (LEVELS - 1) * .67; ctx.fill(paths[i]); }
+      ctx.globalAlpha = 1;
       if ((energy > 0 || target > 0) && visible && !document.hidden) frame = requestAnimationFrame(draw);
     }
     function sync() { cancelAnimationFrame(frame); last = 0; draw(performance.now()); }
@@ -159,13 +160,13 @@ export function nameStyle(name: string): React.CSSProperties | undefined {
   return name.length > 6 ? { fontSize: `clamp(48px, ${180 / (name.length + 1)}vw, ${2300 / (name.length + 1)}px)` } : undefined;
 }
 
-export default function Hero({ content }: { content: Pick<Content, 'name' | 'role' | 'intro' | 'headline'> }) {
+export default function Hero({ content }: { content: Pick<Content, 'name' | 'role' | 'intro' | 'headline' | 'availability'> }) {
   const [paused, setPaused] = useState(false);
   const [played, setPlayed] = useState(false);
   return <div className="hero-stage"><section className={paused ? 'hero is-still' : 'hero'} aria-labelledby="hero-title">
     <ParticleCanvas paused={paused} onPlay={() => setPlayed(true)} />
     <div className="hero-inner wrap">
-      <div className="hero-top hero-lead"><p className="hero-enter" style={{ '--delay': '40ms' } as React.CSSProperties}>{content.role}</p><span className="hero-note hero-enter" style={{ '--delay': '100ms' } as React.CSSProperties}>Independent by design.</span><button className="motion-toggle" aria-label={paused ? 'Play background animation' : 'Pause background animation'} aria-pressed={paused} onClick={() => setPaused(!paused)}>{paused ? <Play size={14}/> : <Pause size={14}/>}<span>Motion {paused ? 'off' : 'on'}</span></button></div>
+      <div className="hero-top hero-lead"><p className="hero-enter" style={{ '--delay': '40ms' } as React.CSSProperties}>{content.role}</p>{content.availability && <span className="hero-note hero-enter" style={{ '--delay': '100ms' } as React.CSSProperties}><i className="status-dot"/>{content.availability}</span>}<button className="motion-toggle" aria-label={paused ? 'Play background animation' : 'Pause background animation'} aria-pressed={paused} onClick={() => setPaused(!paused)}>{paused ? <Play size={14}/> : <Pause size={14}/>}<span>Motion {paused ? 'off' : 'on'}</span></button></div>
       <div className="hero-bottom hero-lead"><div><h2 className="hero-enter" style={{ '--delay': '520ms' } as React.CSSProperties}>{content.headline}</h2><p className="hero-intro hero-enter" style={{ '--delay': '620ms' } as React.CSSProperties}>{content.intro}</p></div><a className="button primary hero-enter" style={{ '--delay': '720ms' } as React.CSSProperties} href="#work">Explore my work <ArrowDownRight size={20}/></a></div>
       <p className={played || paused ? 'hero-hint hero-lead is-gone' : 'hero-hint hero-lead'} aria-hidden="true"><span>Grab a letter and throw it</span></p>
       <h1 id="hero-title" className="hero-name" style={nameStyle(content.name)} aria-label={content.name}>{Array.from(content.name + '.').map((letter, i) => <span aria-hidden="true" className="hero-letter" key={i}>{letter}</span>)}</h1>

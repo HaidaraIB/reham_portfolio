@@ -7,7 +7,7 @@
 .hero-inner{display:flex;flex-direction:column;padding-top:calc(var(--header) + 28px);padding-bottom:clamp(20px,3vh,36px)}
 .hero-top{display:flex;justify-content:space-between;align-items:center;gap:24px}
 .hero-top p,.hero-note{font-size:15px;color:var(--muted);margin:0}
-.hero-note{margin-left:auto}
+.hero-note{margin-left:auto;display:inline-flex;align-items:center;gap:9px}
 .hero-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:40px;margin-top:clamp(28px,6vh,72px)}
 .hero-bottom h2{font-size:clamp(32px,4.2vw,64px);letter-spacing:-.032em;line-height:1.05;font-weight:500;margin:0 0 18px}
 .hero-intro{max-width:510px;color:var(--muted);font-size:17px;line-height:1.7;margin:0}
@@ -24,3 +24,6 @@
 @media(prefers-reduced-motion:no-preference) and (min-height:600px){.hero-stage{height:216svh}.hero{position:sticky;top:0;height:100svh}.work-section{margin-top:-100svh}}
 @media(max-width:650px){.hero-note{display:none}.hero-name{font-size:min(calc((100vw - 40px) / 3.05),48svh)}.hero-bottom{display:block;margin-top:auto}.hero-bottom .button{margin-top:25px}.hero-hint{margin-top:0}.hero-intro{font-size:16px}.hero-top p{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.hero-hint span{display:none}.hero-enter{animation:none!important;opacity:1;transform:none}}
+.particle-canvas{color:var(--accent-text)}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--accent-text);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent-text) 50%,transparent);animation:status-pulse 2.4s ease-out infinite}
+@keyframes status-pulse{70%,100%{box-shadow:0 0 0 7px transparent}}

@@ -25,5 +25,21 @@ create policy "Allowlisted admins can update" on public.portfolio for update to 
   using (exists (select 1 from public.portfolio_admins where user_id = (select auth.uid())))
   with check (exists (select 1 from public.portfolio_admins where user_id = (select auth.uid())));
 
+-- Project images. The bucket is public, so anyone can view an image by its URL; only allowlisted admins can upload
+-- or delete. The editor deletes images the published portfolio no longer uses, which needs select and delete.
+-- The editor shrinks images before upload; the limits here are the server-side backstop.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('portfolio', 'portfolio', true, 10485760, array['image/webp', 'image/jpeg', 'image/png', 'image/gif'])
+on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists "Allowlisted admins can upload portfolio images" on storage.objects;
+create policy "Allowlisted admins can upload portfolio images" on storage.objects for insert to authenticated
+  with check (bucket_id = 'portfolio' and exists (select 1 from public.portfolio_admins where user_id = (select auth.uid())));
+drop policy if exists "Allowlisted admins can see portfolio images" on storage.objects;
+create policy "Allowlisted admins can see portfolio images" on storage.objects for select to authenticated
+  using (bucket_id = 'portfolio' and exists (select 1 from public.portfolio_admins where user_id = (select auth.uid())));
+drop policy if exists "Allowlisted admins can delete portfolio images" on storage.objects;
+create policy "Allowlisted admins can delete portfolio images" on storage.objects for delete to authenticated
+  using (bucket_id = 'portfolio' and exists (select 1 from public.portfolio_admins where user_id = (select auth.uid())));
+
 -- Replace the UUID and uncomment before running this statement separately:
 -- insert into public.portfolio_admins (user_id) values ('YOUR-USER-UUID');

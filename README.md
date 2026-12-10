@@ -27,9 +27,10 @@ import Hero from './components/Hero';
 
 <Hero content={{
   name: 'Reham',
-  role: 'Designer & frontend developer',
-  headline: 'Made for people.',
-  intro: 'Thoughtful digital experiences, from first sketch to final interaction.',
+  role: 'Graphic designer',
+  headline: 'Ideas, made visible.',
+  intro: 'Identities, print and packaging that people remember.',
+  availability: 'Available for new projects', // empty string hides it
 }} />
 ```
 
@@ -47,6 +48,8 @@ Use `useToast` and `useConfirm` from `src/feedback.tsx`, and `Loader` and `Loadi
 4. Copy `.env.example` to `.env.local` and fill in the project URL and public anon/publishable key. Never use a service-role key in a VITE variable.
 5. Restart the dev server. Open `/admin` and sign in. Edit any field and publish to seed the singleton content record. The public route reads this record on each page load.
 6. Set the same environment variables in your hosting service before the production build.
+
+Project images upload to the public `portfolio` storage bucket that `schema.sql` creates; only allowlisted admins can upload or delete. If you set up the database before image uploads existed, run the "Project images" block of `schema.sql` once (it is safe to rerun). The editor scales images to at most 2400px and saves them as WebP before uploading, or JPEG/PNG in browsers that cannot encode WebP; GIFs are kept as they are. HEIC photos are converted where the browser can read them (Safari). On publish, images the portfolio no longer uses are deleted from the bucket, and uploads you discard are deleted when you leave the editor or sign out. Uploads abandoned by closing the tab stay behind. In the local demo without Supabase, uploads are shrunk further and kept in this browser's storage, which holds only a few images.
 
 RLS enforces writes in the database, not merely in the UI. The browser may read only public portfolio content and its own administrator membership. No admin password is shipped in source. Test anonymous reads, anonymous write rejection, non-admin write rejection, and administrator saves in your own Supabase project before launch. Live Supabase integration requires your project and has not been exercised without credentials.
 
